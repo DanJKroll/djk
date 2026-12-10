@@ -17,11 +17,11 @@ env:
   FOLDER: 1BnFTlg5ip7W6PN9AxLwiPIvR6Cl04cuK
   SITE: https://danjkroll.github.io/djk
 jobs:
-  publish:
+  # 1) find and package the newest release
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+    outputs:
+      ver: ${{ steps.find.outputs.ver }}
     steps:
       - name: Find the newest release in Google Drive
         id: find
@@ -33,7 +33,7 @@ jobs:
           for m in re.finditer(r'djk-pages-v(\d+)\.zip', html):
               ids = re.findall(r'/file/d/([\w-]{20,})', html[:m.start()])
               if ids and (best is None or int(m.group(1)) > best[0]): best = (int(m.group(1)), ids[-1])
-          try: live = int(re.sub(r'\D', '', urllib.request.urlopen(os.environ['SITE'] + '/version.txt', timeout=30).read().decode()) or 0)
+          try: live = int(re.sub(r'\D', '', urllib.request.urlopen(os.environ['SITE'] + '/version.txt?t=' + str(os.getpid()), timeout=30).read().decode()) or 0)
           except Exception: live = 0
           print('newest in Drive:', best, ' live now:', live)
           with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
@@ -44,14 +44,25 @@ jobs:
         if: steps.find.outputs.id != ''
         run: |
           mkdir site
-          curl -sSL --retry 3 -o rel.zip "https://drive.usercontent.google.com/download?id=${{ steps.find.outputs.id }}&export=download&confirm=t"
+          curl -sSL --fail --retry 4 --retry-delay 5 -o rel.zip "https://drive.usercontent.google.com/download?id=${{ steps.find.outputs.id }}&export=download&confirm=t"
           unzip -o rel.zip -d site
           touch site/.nojekyll
           test -f site/index.html
-      - uses: actions/upload-pages-artifact@v3
+          grep -q "v${{ steps.find.outputs.ver }}" site/version.txt
+      - uses: actions/upload-pages-artifact@v4
         if: steps.find.outputs.id != ''
         with:
           path: site
+  # 2) put it live (a separate job, so the package is always there by the time it's deployed)
+  deploy:
+    needs: build
+    if: needs.build.outputs.ver != ''
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - uses: actions/deploy-pages@v4
-        if: steps.find.outputs.id != ''
         id: deploy
+      - name: Done
+        run: echo "Version ${{ needs.build.outputs.ver }} is live at $SITE"
