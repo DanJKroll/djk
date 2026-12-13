@@ -14,7 +14,7 @@ concurrency:
   group: pages
   cancel-in-progress: false
 env:
-  FOLDER: 1BnFTlg5ip7W6PN9AxLwiPIvR6Cl04cuK
+  FOLDER: 1d2puHOeNVTdKwb-vMrVT-Pf1JKWOCIuX
   SITE: https://danjkroll.github.io/djk
 jobs:
   # 1) find and package the newest release
