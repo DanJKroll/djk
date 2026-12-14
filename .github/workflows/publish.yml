@@ -1,4 +1,7 @@
-# DJK Competition: publishes the newest release from the "DJK Releases" folder in Google Drive.
+- name: connectorvet MCP check
+  uses: connectorvet/mcp-check@v2
+  
+  # DJK Competition: publishes the newest release from the "DJK Releases" folder in Google Drive.
 # Claude puts each new version there (djk-pages-vNNN.zip). Every 15 minutes this checks for a newer one
 # and, if there is one, puts it live at https://danjkroll.github.io/djk/  (or press "Run workflow" to check now).
 name: Publish DJK
@@ -69,3 +72,5 @@ jobs:
         id: deploy
       - name: Done
         run: echo "Version ${{ needs.build.outputs.ver }} is live at $SITE"
+
+        
