@@ -6,6 +6,9 @@ on:
   schedule:
     - cron: '*/15 * * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['release.txt']
 permissions:
   contents: read
   pages: write
